@@ -8,13 +8,24 @@ fn main() {
         eprintln!("usage: n-puzzle <file>");
         process::exit(1);
     }
-    match fs::read_to_string(&args[1]) {
-        Ok(content) => {
-            println!("The content of '{}' is:\n\n{}", args[1], content)
-        }
+    let contents = match fs::read_to_string(&args[1]) {
+        Ok(contents) => contents,
         Err(e) => {
             eprintln!("error: cannot read '{}': {}", args[1], e);
             process::exit(1);
         }
+    };
+    let mut puzzle: Vec<&str> = Vec::new();
+    for line in contents.lines() {
+        let line = match line.find('#') {
+            Some(i) => &line[..i],
+            None => line,
+        };
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        puzzle.push(line.trim());
     }
+    println!("The content is:\n{:#?}", puzzle)
 }
