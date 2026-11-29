@@ -43,18 +43,53 @@ fn parse_puzzle(lines: &[&str]) -> Result<Puzzle, String> {
         }
     };
 
+    if size < 2 {
+        return Err(format!("invalid size {}: must be at least 2", size));
+    }
+
+    if lines[1..].len() != size {
+        return Err(format!(
+            "expected {} rows, found {}",
+            size,
+            lines[1..].len()
+        ));
+    }
+
     let mut tiles: Vec<usize> = Vec::new();
-    for line in &lines[1..] {
-        for word in line.split_whitespace() {
+    let mut seen = vec![false; size * size];
+
+    for (i, line) in lines[1..].iter().enumerate() {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        if words.len() != size {
+            return Err(format!(
+                "row {}: expected {} tiles, found {}",
+                i + 1,
+                size,
+                words.len()
+            ));
+        }
+        for word in words {
             let tile = match word.parse::<usize>() {
                 Ok(tile) => tile,
                 Err(e) => {
                     return Err(format!("invalid tile '{}': {}", word, e));
                 }
             };
+            if tile >= (size * size) {
+                return Err(format!(
+                    "invalid tile {}: must be between 0 and {}",
+                    tile,
+                    (size * size) - 1
+                ));
+            }
+            if seen[tile] {
+                return Err(format!("tile {} appears more than once", tile));
+            }
             tiles.push(tile);
+            seen[tile] = true;
         }
     }
+
     Ok(Puzzle { size, tiles })
 }
 
