@@ -25,7 +25,32 @@ fn main() {
         if line.is_empty() {
             continue;
         }
-        puzzle.push(line.trim());
+        puzzle.push(line);
     }
-    println!("The content is:\n{:#?}", puzzle)
+    if puzzle.is_empty() {
+        eprintln!("error: empty file");
+        process::exit(1);
+    }
+    let size: usize = match puzzle[0].parse::<usize>() {
+        Ok(size) => size,
+        Err(err) => {
+            eprintln!("error: invalid size: {}", err);
+            process::exit(1);
+        }
+    };
+    let mut tiles: Vec<usize> = Vec::new();
+    for line in &puzzle[1..] {
+        for word in line.split_whitespace() {
+            let tile = match word.parse::<usize>() {
+                Ok(tile) => tile,
+                Err(err) => {
+                    eprintln!("error: invalid tile '{}': {}", word, err);
+                    process::exit(1);
+                }
+            };
+            tiles.push(tile);
+        }
+    }
+    println!("Size: {}", size);
+    println!("Tiles: {:?}", tiles)
 }
