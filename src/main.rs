@@ -2,21 +2,22 @@ use std::env;
 use std::fs;
 use std::process;
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    if args.len() != 2 {
-        eprintln!("usage: n-puzzle <file>");
-        process::exit(1);
+struct Puzzle {
+    size: usize,
+    tiles: Vec<usize>,
+}
+
+fn read_file(path: &str) -> Result<String, String> {
+    match fs::read_to_string(path) {
+        Ok(content) => Ok(content),
+        Err(err) => Err(format!("cannot read '{}': {}", path, err)),
     }
-    let contents = match fs::read_to_string(&args[1]) {
-        Ok(contents) => contents,
-        Err(e) => {
-            eprintln!("error: cannot read '{}': {}", args[1], e);
-            process::exit(1);
-        }
-    };
+}
+
+fn clean_lines(text: &str) -> Vec<&str> {
     let mut puzzle: Vec<&str> = Vec::new();
-    for line in contents.lines() {
+
+    for line in text.lines() {
         let line = match line.find('#') {
             Some(i) => &line[..i],
             None => line,
@@ -27,30 +28,61 @@ fn main() {
         }
         puzzle.push(line);
     }
-    if puzzle.is_empty() {
-        eprintln!("error: empty file");
-        process::exit(1);
+    puzzle
+}
+
+fn parse_puzzle(lines: &[&str]) -> Result<Puzzle, String> {
+    if lines.is_empty() {
+        return Err(String::from("empty file"));
     }
-    let size: usize = match puzzle[0].parse::<usize>() {
+
+    let size: usize = match lines[0].parse::<usize>() {
         Ok(size) => size,
-        Err(err) => {
-            eprintln!("error: invalid size: {}", err);
-            process::exit(1);
+        Err(e) => {
+            return Err(format!("invalid size: {}", e));
         }
     };
+
     let mut tiles: Vec<usize> = Vec::new();
-    for line in &puzzle[1..] {
+    for line in &lines[1..] {
         for word in line.split_whitespace() {
             let tile = match word.parse::<usize>() {
                 Ok(tile) => tile,
-                Err(err) => {
-                    eprintln!("error: invalid tile '{}': {}", word, err);
-                    process::exit(1);
+                Err(e) => {
+                    return Err(format!("invalid tile '{}': {}", word, e));
                 }
             };
             tiles.push(tile);
         }
     }
-    println!("Size: {}", size);
-    println!("Tiles: {:?}", tiles)
+    Ok(Puzzle { size, tiles })
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+
+    if args.len() != 2 {
+        eprintln!("usage: n-puzzle <file>");
+        process::exit(1);
+    }
+
+    let contents = match read_file(&args[1]) {
+        Ok(contents) => contents,
+        Err(e) => {
+            eprintln!("error: {}", e);
+            process::exit(1);
+        }
+    };
+
+    let lines = clean_lines(&contents);
+    let puzzle: Puzzle = match parse_puzzle(&lines) {
+        Ok(puzzle) => puzzle,
+        Err(e) => {
+            eprintln!("error: {}", e);
+            process::exit(1);
+        }
+    };
+
+    println!("Size: {}", puzzle.size);
+    println!("Tiles: {:?}", puzzle.tiles)
 }
