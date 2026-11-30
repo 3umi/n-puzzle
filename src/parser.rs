@@ -1,6 +1,8 @@
 use crate::puzzle::Puzzle;
 use std::fs;
 
+const MAX_SIZE: usize = 256;
+
 fn read_file(path: &str) -> Result<String, String> {
     match fs::read_to_string(path) {
         Ok(content) => Ok(content),
@@ -37,8 +39,11 @@ fn parse_puzzle(lines: &[&str]) -> Result<Puzzle, String> {
         }
     };
 
-    if size < 2 {
-        return Err(format!("invalid size {}: must be at least 2", size));
+    if size < 2 || size > MAX_SIZE {
+        return Err(format!(
+            "invalid size {}: must be between 2 and {}",
+            size, MAX_SIZE
+        ));
     }
 
     if lines[1..].len() != size {
@@ -49,7 +54,7 @@ fn parse_puzzle(lines: &[&str]) -> Result<Puzzle, String> {
         ));
     }
 
-    let mut tiles: Vec<usize> = Vec::new();
+    let mut tiles: Vec<u16> = Vec::new();
     let mut seen = vec![false; size * size];
 
     for (i, line) in lines[1..].iter().enumerate() {
@@ -79,7 +84,7 @@ fn parse_puzzle(lines: &[&str]) -> Result<Puzzle, String> {
             if seen[tile] {
                 return Err(format!("tile {} appears more than once", tile));
             }
-            tiles.push(tile);
+            tiles.push(tile as u16);
             seen[tile] = true;
         }
     }
