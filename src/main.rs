@@ -1,3 +1,4 @@
+mod goal;
 mod parser;
 mod puzzle;
 
@@ -22,5 +23,8 @@ fn main() {
     };
 
     println!("Size: {}", puzzle.size);
-    println!("Tiles: {:?}", puzzle.tiles)
+    println!("Tiles: {:?}", puzzle.tiles);
+    for n in 2..=5 {
+        println!("{}: {:?}", n, goal::snail_goal(n));
+    }
 }
