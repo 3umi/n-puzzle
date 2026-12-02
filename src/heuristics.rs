@@ -11,13 +11,18 @@ pub fn misplaced(tiles: &[u16], goal: &[u16], _size: usize) -> u32 {
     count
 }
 
-pub fn manhattan(tiles: &[u16], goal: &[u16], size: usize) -> u32 {
-    let mut total: usize = 0;
-    let mut goal_pos: Vec<usize> = vec![0; tiles.len()];
-
+fn goal_positions(goal: &[u16]) -> Vec<usize> {
+    let mut goal_pos: Vec<usize> = vec![0; goal.len()];
     for g in 0..goal.len() {
         goal_pos[goal[g] as usize] = g;
     }
+    goal_pos
+}
+
+pub fn manhattan(tiles: &[u16], goal: &[u16], size: usize) -> u32 {
+    let mut total: usize = 0;
+    let goal_pos = goal_positions(goal);
+
     for i in 0..tiles.len() {
         let tile = tiles[i];
         if tile == 0 {
@@ -29,6 +34,57 @@ pub fn manhattan(tiles: &[u16], goal: &[u16], size: usize) -> u32 {
         total += row.abs_diff(goal_row) + col.abs_diff(goal_col);
     }
     total as u32
+}
+
+fn longest_in_order(keys: &[usize]) -> usize {
+    if keys.is_empty() {
+        return 0;
+    }
+    let mut best = vec![1; keys.len()];
+    for i in 0..keys.len() {
+        for j in 0..i {
+            if keys[j] < keys[i] {
+                best[i] = best[i].max(best[j] + 1);
+            }
+        }
+    }
+    *best.iter().max().unwrap()
+}
+
+pub fn linear_conflict(tiles: &[u16], goal: &[u16], size: usize) -> u32 {
+    let goal_pos = goal_positions(goal);
+    let mut lifts = 0;
+
+    for r in 0..size {
+        let mut keys: Vec<usize> = Vec::new();
+        for c in 0..size {
+            let tile = tiles[r * size + c];
+            if tile == 0 {
+                continue;
+            }
+            let g = goal_pos[tile as usize];
+            if g / size == r {
+                keys.push(g % size);
+            }
+        }
+        lifts += keys.len() - longest_in_order(&keys);
+    }
+
+    for c in 0..size {
+        let mut keys: Vec<usize> = Vec::new();
+        for r in 0..size {
+            let tile = tiles[r * size + c];
+            if tile == 0 {
+                continue;
+            }
+            let g = goal_pos[tile as usize];
+            if g % size == c {
+                keys.push(g / size);
+            }
+        }
+        lifts += keys.len() - longest_in_order(&keys);
+    }
+    manhattan(tiles, goal, size) + 2 * lifts as u32
 }
 
 #[cfg(test)]
@@ -67,5 +123,20 @@ mod tests {
         board.swap(0, 15);
         let count = manhattan(&board, &snail_goal(4), 4);
         assert_eq!(count, 12);
+    }
+    #[test]
+    fn linear_conflict_goal_is_0() {
+        let count = linear_conflict(&snail_goal(3), &snail_goal(3), 3);
+        assert_eq!(count, 0);
+    }
+    #[test]
+    fn linear_conflict_full_example_is_12() {
+        let count = linear_conflict(&[2, 1, 3, 8, 0, 4, 5, 6, 7], &snail_goal(3), 3);
+        assert_eq!(count, 12);
+    }
+    #[test]
+    fn linear_conflict_column_swap_is_4() {
+        let count = linear_conflict(&[8, 2, 3, 1, 0, 4, 7, 6, 5], &snail_goal(3), 3);
+        assert_eq!(count, 4);
     }
 }
