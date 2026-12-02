@@ -1,4 +1,5 @@
 mod goal;
+mod heuristics;
 mod parser;
 mod puzzle;
 
@@ -27,4 +28,8 @@ fn main() {
     for n in 2..=5 {
         println!("{}: {:?}", n, goal::snail_goal(n));
     }
+    println!(
+        "count is: {}",
+        heuristics::misplaced(&puzzle.tiles, &goal::snail_goal(puzzle.size), puzzle.size)
+    )
 }
