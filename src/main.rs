@@ -2,6 +2,7 @@ mod goal;
 mod heuristics;
 mod parser;
 mod puzzle;
+mod solver;
 
 use crate::puzzle::Puzzle;
 use std::env;
@@ -22,7 +23,9 @@ fn main() {
             process::exit(1);
         }
     };
-
-    println!("Size: {}", puzzle.size);
-    println!("Tiles: {:?}", puzzle.tiles);
+    let goal = goal::snail_goal(puzzle.size);
+    let path = solver::solve(&puzzle, &goal, heuristics::manhattan);
+    for board in &path {
+        println!("{:?}", board);
+    }
 }
