@@ -1,3 +1,4 @@
+mod neighbours;
 mod parser;
 mod puzzle;
 
