@@ -1,3 +1,4 @@
+mod goal;
 mod neighbours;
 mod parser;
 mod puzzle;
@@ -23,5 +24,5 @@ fn main() {
     };
 
     println!("Size: {}", puzzle.size);
-    println!("Tiles: {:?}", puzzle.tiles)
+    println!("Tiles: {:?}", puzzle.tiles);
 }
