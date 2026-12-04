@@ -1,4 +1,5 @@
 mod goal;
+mod neighbours;
 mod parser;
 mod puzzle;
 
