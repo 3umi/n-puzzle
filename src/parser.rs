@@ -27,15 +27,22 @@ fn clean_lines(text: &str) -> Vec<&str> {
     lines
 }
 
+fn parse_number(word: &str) -> Option<usize> {
+    if !word.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    word.parse::<usize>().ok()
+}
+
 fn parse_puzzle(lines: &[&str]) -> Result<Puzzle, String> {
     if lines.is_empty() {
         return Err(String::from("empty file"));
     }
 
-    let size: usize = match lines[0].parse::<usize>() {
-        Ok(size) => size,
-        Err(e) => {
-            return Err(format!("invalid size: {}", e));
+    let size: usize = match parse_number(lines[0]) {
+        Some(size) => size,
+        None => {
+            return Err(format!("invalid size: '{}'", lines[0]));
         }
     };
 
@@ -68,10 +75,10 @@ fn parse_puzzle(lines: &[&str]) -> Result<Puzzle, String> {
             ));
         }
         for word in words {
-            let tile = match word.parse::<usize>() {
-                Ok(tile) => tile,
-                Err(e) => {
-                    return Err(format!("invalid tile '{}': {}", word, e));
+            let tile = match parse_number(word) {
+                Some(tile) => tile,
+                None => {
+                    return Err(format!("invalid tile '{}'", word));
                 }
             };
             if tile >= (size * size) {
