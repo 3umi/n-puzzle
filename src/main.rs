@@ -1,7 +1,9 @@
 mod goal;
 mod heuristics;
+mod neighbours;
 mod parser;
 mod puzzle;
+mod solvability;
 mod solver;
 
 use crate::puzzle::Puzzle;
@@ -24,6 +26,11 @@ fn main() {
         }
     };
     let goal = goal::snail_goal(puzzle.size);
+    if !solvability::is_solvable(&puzzle.tiles, &goal, puzzle.size) {
+        println!("This puzzle is unsolvable.");
+        process::exit(1);
+    }
+
     let path = solver::solve(&puzzle, &goal, heuristics::manhattan);
     for board in &path {
         println!("{:?}", board);
