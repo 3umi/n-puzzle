@@ -1,3 +1,4 @@
+use crate::heuristics::goal_positions;
 use crate::neighbours::neighbours;
 use crate::puzzle::Puzzle;
 use std::cmp::Reverse;
@@ -20,13 +21,14 @@ pub struct Solution {
 pub fn solve(
     puzzle: &Puzzle,
     goal: &[u16],
-    heuristic: fn(&[u16], &[u16], usize) -> u32,
+    heuristic: fn(&[u16], &[usize], usize) -> u32,
 ) -> Solution {
     let mut nodes: Vec<Node> = Vec::new();
     let mut open = BinaryHeap::new();
     let mut closed: HashSet<Vec<u16>> = HashSet::new();
     let mut selected = 0;
-    let h = heuristic(&puzzle.tiles, goal, puzzle.size);
+    let goal_pos: Vec<usize> = goal_positions(goal);
+    let h = heuristic(&puzzle.tiles, &goal_pos, puzzle.size);
 
     nodes.push(Node {
         tiles: puzzle.tiles.clone(),
@@ -62,7 +64,7 @@ pub fn solve(
             if closed.contains(&board) {
                 continue;
             }
-            let h = heuristic(&board, goal, puzzle.size);
+            let h = heuristic(&board, &goal_pos, puzzle.size);
             let f = g + h;
             let index = nodes.len();
             nodes.push(Node {
