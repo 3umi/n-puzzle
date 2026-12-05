@@ -31,8 +31,10 @@ fn main() {
         process::exit(1);
     }
 
-    let path = solver::solve(&puzzle, &goal, heuristics::manhattan);
-    for board in &path {
+    let solution = solver::solve(&puzzle, &goal, heuristics::manhattan);
+    for board in &solution.path {
         println!("{:?}", board);
     }
+    println!("selected: {}", solution.selected);
+    println!("max_in_memory: {}", solution.max_in_memory);
 }

@@ -1,5 +1,5 @@
-use crate::puzzle::Puzzle;
 use crate::neighbours::neighbours;
+use crate::puzzle::Puzzle;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 use std::collections::HashSet;
@@ -11,15 +11,22 @@ struct Node {
     parent: Option<usize>,
 }
 
+pub struct Solution {
+    pub path: Vec<Vec<u16>>,
+    pub selected: usize,
+    pub max_in_memory: usize,
+}
+
 pub fn solve(
     puzzle: &Puzzle,
     goal: &[u16],
     heuristic: fn(&[u16], &[u16], usize) -> u32,
-) -> Vec<Vec<u16>> {
+) -> Solution {
     let mut nodes: Vec<Node> = Vec::new();
     let mut open = BinaryHeap::new();
-    let h = heuristic(&puzzle.tiles, goal, puzzle.size);
     let mut closed: HashSet<Vec<u16>> = HashSet::new();
+    let mut selected = 0;
+    let h = heuristic(&puzzle.tiles, goal, puzzle.size);
 
     nodes.push(Node {
         tiles: puzzle.tiles.clone(),
@@ -33,6 +40,7 @@ pub fn solve(
         if closed.contains(&nodes[i].tiles) {
             continue;
         }
+        selected += 1;
         if nodes[i].tiles == goal {
             let mut path: Vec<Vec<u16>> = Vec::new();
             let mut current = Some(i);
@@ -41,7 +49,11 @@ pub fn solve(
                 current = nodes[index].parent;
             }
             path.reverse();
-            return path;
+            return Solution {
+                path,
+                selected,
+                max_in_memory: nodes.len(),
+            };
         }
         closed.insert(nodes[i].tiles.clone());
         let next_boards = neighbours(&nodes[i].tiles, puzzle.size);
@@ -62,5 +74,9 @@ pub fn solve(
             open.push(Reverse((f, index)));
         }
     }
-    Vec::new()
+    Solution {
+        path: Vec::new(),
+        selected,
+        max_in_memory: nodes.len(),
+    }
 }
