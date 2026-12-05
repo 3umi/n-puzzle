@@ -2,6 +2,7 @@ mod goal;
 mod neighbours;
 mod parser;
 mod puzzle;
+mod solvability;
 
 use crate::puzzle::Puzzle;
 use std::env;
@@ -25,4 +26,11 @@ fn main() {
 
     println!("Size: {}", puzzle.size);
     println!("Tiles: {:?}", puzzle.tiles);
+
+    let goal = goal::snail_goal(puzzle.size);
+    if !solvability::is_solvable(&puzzle.tiles, &goal, puzzle.size) {
+        println!("This puzzle is unsolvable.");
+        process::exit(1);
+    }
+    println!("This puzzle is solvable.");
 }
