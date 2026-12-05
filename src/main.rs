@@ -31,7 +31,7 @@ fn main() {
         process::exit(1);
     }
 
-    let solution = solver::solve(&puzzle, &goal, heuristics::manhattan);
+    let solution = solver::solve(&puzzle, &goal, heuristics::misplaced);
     for board in &solution.path {
         println!("{:?}", board);
     }
