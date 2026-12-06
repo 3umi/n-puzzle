@@ -3,6 +3,7 @@ mod generator;
 mod goal;
 mod heuristics;
 mod neighbours;
+mod output;
 mod parser;
 mod puzzle;
 mod solvability;
@@ -48,6 +49,10 @@ fn main() {
     };
     let goal = goal::snail_goal(puzzle.size);
     if !solvability::is_solvable(&puzzle.tiles, &goal, puzzle.size) {
+        println!(
+            "Start:\n{}\n",
+            output::format_board(&puzzle.tiles, puzzle.size)
+        );
         println!("This puzzle is unsolvable.");
         process::exit(1);
     }
@@ -58,9 +63,5 @@ fn main() {
         Heuristic::LinearConflict => heuristics::linear_conflict,
     };
     let solution = solver::solve(&puzzle, &goal, heuristic);
-    for board in &solution.path {
-        println!("{:?}", board);
-    }
-    println!("selected: {}", solution.selected);
-    println!("max_in_memory: {}", solution.max_in_memory);
+    println!("{}", output::format_solution(&solution, puzzle.size));
 }
