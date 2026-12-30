@@ -1,7 +1,8 @@
 use crate::goal::snail_goal;
+use crate::neighbours::neighbours;
 use crate::solvability::is_solvable;
 use rand::Rng;
-use rand::seq::SliceRandom;
+use rand::seq::{IndexedRandom, SliceRandom};
 
 // Shuffles every tile, then fixes the half of the boards that can't reach
 // the goal: swapping two numbered tiles flips the parity of the permutation
@@ -20,6 +21,25 @@ pub fn random_board<R: Rng + ?Sized>(size: usize, rng: &mut R) -> Vec<u16> {
         tiles.swap(a, b);
     }
     tiles
+}
+
+// Starts from the goal and makes `moves` random legal moves, never undoing
+// the previous one. Every move is legal, so the board is always solvable,
+// and it needs at most `moves` moves: handy for demos on big boards.
+pub fn scrambled_board<R: Rng + ?Sized>(size: usize, moves: usize, rng: &mut R) -> Vec<u16> {
+    let mut board = snail_goal(size);
+    let mut previous: Option<Vec<u16>> = None;
+
+    for _ in 0..moves {
+        let options: Vec<Vec<u16>> = neighbours(&board, size)
+            .into_iter()
+            .filter(|next| previous.as_ref() != Some(next))
+            .collect();
+        let next = options.choose(rng).unwrap().clone();
+        previous = Some(board);
+        board = next;
+    }
+    board
 }
 
 #[cfg(test)]
@@ -61,6 +81,28 @@ mod tests {
         for count in counts.values() {
             assert!((800..1200).contains(count), "unbalanced: {:?}", counts);
         }
+    }
+
+    #[test]
+    fn scrambled_boards_are_solvable_and_moved() {
+        let mut rng = StdRng::seed_from_u64(3);
+        for size in [2, 3, 4, 17] {
+            let goal = snail_goal(size);
+            assert_eq!(scrambled_board(size, 0, &mut rng), goal);
+            for _ in 0..20 {
+                let board = scrambled_board(size, 25, &mut rng);
+                assert!(is_permutation(&board));
+                assert!(is_solvable(&board, &goal, size));
+            }
+        }
+    }
+
+    #[test]
+    fn one_move_is_one_slide_away_from_the_goal() {
+        let mut rng = StdRng::seed_from_u64(5);
+        let goal = snail_goal(4);
+        let board = scrambled_board(4, 1, &mut rng);
+        assert!(neighbours(&goal, 4).contains(&board));
     }
 
     #[test]

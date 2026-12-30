@@ -1,7 +1,7 @@
 use crate::puzzle::Puzzle;
 use std::fs;
 
-const MAX_SIZE: usize = 256;
+pub const MAX_SIZE: usize = 256;
 
 fn read_file(path: &str) -> Result<String, String> {
     match fs::read_to_string(path) {
