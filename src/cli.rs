@@ -5,7 +5,7 @@ usage: n-puzzle [options] <file>
        n-puzzle [options] --random <size> [--moves <n>]
 
 options:
-  -H, --heuristic <name>  manhattan (default), misplaced or linear-conflict
+  -H, --heuristic <name>  linear-conflict (default), manhattan or misplaced
   -r, --random <size>     solve a random solvable board of this size
   -m, --moves <n>         with --random: start from the goal and make n random
                           moves instead (easier boards, good for big sizes)
@@ -137,7 +137,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
 
     Ok(Command::Run(Options {
         input,
-        heuristic: heuristic.unwrap_or(Heuristic::Manhattan),
+        heuristic: heuristic.unwrap_or(Heuristic::LinearConflict),
     }))
 }
 
@@ -157,7 +157,7 @@ mod tests {
     #[test]
     fn file_with_default_heuristic() {
         let file = Input::File(String::from("board.txt"));
-        assert_eq!(parse(&["board.txt"]), run(file, Heuristic::Manhattan));
+        assert_eq!(parse(&["board.txt"]), run(file, Heuristic::LinearConflict));
     }
 
     #[test]
@@ -190,7 +190,7 @@ mod tests {
             size: 3,
             moves: None,
         };
-        assert_eq!(parse(&["-r", "3"]), run(random, Heuristic::Manhattan));
+        assert_eq!(parse(&["-r", "3"]), run(random, Heuristic::LinearConflict));
     }
 
     #[test]
