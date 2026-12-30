@@ -1,3 +1,4 @@
+mod generator;
 mod goal;
 mod heuristics;
 mod neighbours;
