@@ -1,3 +1,4 @@
+use crate::heuristics;
 use crate::parser::MAX_SIZE;
 
 pub const USAGE: &str = "\
@@ -5,17 +6,35 @@ usage: n-puzzle [options] <file>
        n-puzzle [options] --random <size> [--moves <n>]
 
 options:
+  -a, --algo <name>       ida (default) or astar (same number of moves, but
+                          keeps every board it has seen in memory)
   -H, --heuristic <name>  linear-conflict (default), manhattan or misplaced
   -r, --random <size>     solve a random solvable board of this size
   -m, --moves <n>         with --random: start from the goal and make n random
                           moves instead (easier boards, good for big sizes)
   -h, --help              show this message";
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum Algorithm {
+    AStar,
+    Ida,
+}
+
+#[derive(Debug, PartialEq, Clone, Copy)]
 pub enum Heuristic {
     Manhattan,
     Misplaced,
     LinearConflict,
+}
+
+impl Heuristic {
+    pub fn function(self) -> fn(&[u16], &[usize], usize) -> u32 {
+        match self {
+            Heuristic::Manhattan => heuristics::manhattan,
+            Heuristic::Misplaced => heuristics::misplaced,
+            Heuristic::LinearConflict => heuristics::linear_conflict,
+        }
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -27,6 +46,7 @@ pub enum Input {
 #[derive(Debug, PartialEq)]
 pub struct Options {
     pub input: Input,
+    pub algorithm: Algorithm,
     pub heuristic: Heuristic,
 }
 
@@ -48,6 +68,14 @@ fn parse_heuristic(name: &str) -> Result<Heuristic, String> {
     }
 }
 
+fn parse_algorithm(name: &str) -> Result<Algorithm, String> {
+    match name {
+        "astar" => Ok(Algorithm::AStar),
+        "ida" => Ok(Algorithm::Ida),
+        _ => Err(format!("unknown algorithm '{}': use astar or ida", name)),
+    }
+}
+
 fn parse_number(option: &str, value: &str) -> Result<usize, String> {
     if !value.bytes().all(|b| b.is_ascii_digit()) {
         return Err(format!("{}: '{}' is not a number", option, value));
@@ -59,6 +87,7 @@ fn parse_number(option: &str, value: &str) -> Result<usize, String> {
 
 // args does not include the program name.
 pub fn parse_args(args: &[String]) -> Result<Command, String> {
+    let mut algorithm: Option<Algorithm> = None;
     let mut heuristic: Option<Heuristic> = None;
     let mut file: Option<String> = None;
     let mut size: Option<usize> = None;
@@ -69,7 +98,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
         let arg = args[i].as_str();
         let takes_value = matches!(
             arg,
-            "-H" | "--heuristic" | "-r" | "--random" | "-m" | "--moves"
+            "-a" | "--algo" | "-H" | "--heuristic" | "-r" | "--random" | "-m" | "--moves"
         );
         let value = if takes_value {
             i += 1;
@@ -83,6 +112,12 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
 
         match (arg, value) {
             ("-h" | "--help", _) => return Ok(Command::Help),
+            ("-a" | "--algo", Some(v)) => {
+                if algorithm.is_some() {
+                    return Err(String::from("algorithm given more than once"));
+                }
+                algorithm = Some(parse_algorithm(v)?);
+            }
             ("-H" | "--heuristic", Some(v)) => {
                 if heuristic.is_some() {
                     return Err(String::from("heuristic given more than once"));
@@ -137,6 +172,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
 
     Ok(Command::Run(Options {
         input,
+        algorithm: algorithm.unwrap_or(Algorithm::Ida),
         heuristic: heuristic.unwrap_or(Heuristic::LinearConflict),
     }))
 }
@@ -151,7 +187,11 @@ mod tests {
     }
 
     fn run(input: Input, heuristic: Heuristic) -> Result<Command, String> {
-        Ok(Command::Run(Options { input, heuristic }))
+        Ok(Command::Run(Options {
+            input,
+            algorithm: Algorithm::Ida,
+            heuristic,
+        }))
     }
 
     #[test]
@@ -169,6 +209,18 @@ mod tests {
         ] {
             let file = Input::File(String::from("b.txt"));
             assert_eq!(parse(&["-H", name, "b.txt"]), run(file, heuristic));
+        }
+    }
+
+    #[test]
+    fn every_algorithm_name() {
+        for (name, algorithm) in [("ida", Algorithm::Ida), ("astar", Algorithm::AStar)] {
+            let expected = Options {
+                input: Input::File(String::from("b.txt")),
+                algorithm,
+                heuristic: Heuristic::LinearConflict,
+            };
+            assert_eq!(parse(&["-a", name, "b.txt"]), Ok(Command::Run(expected)));
         }
     }
 
@@ -210,6 +262,9 @@ mod tests {
             &["-H", "random", "a.txt"],
             &["-H", "manhattan", "-H", "misplaced", "a.txt"],
             &["-H"],
+            &["-a"],
+            &["-a", "bfs", "a.txt"],
+            &["-a", "ida", "-a", "astar", "a.txt"],
             &["-r"],
             &["-r", "1"],
             &["-r", "257"],
