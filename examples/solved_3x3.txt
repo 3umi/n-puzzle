@@ -1,0 +1,5 @@
+# already the snail goal: 0 moves
+3
+1 2 3
+8 0 4
+7 6 5
