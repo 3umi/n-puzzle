@@ -1,3 +1,4 @@
+use crate::cli::Algorithm;
 use crate::solver::Solution;
 
 // Every cell gets the width of the biggest tile, so columns line up.
@@ -27,7 +28,7 @@ pub fn describe_move(before: &[u16], after: &[u16], size: usize) -> String {
     format!("tile {} slides {}", after[old_empty], direction)
 }
 
-pub fn format_solution(solution: &Solution, size: usize) -> String {
+pub fn format_solution(solution: &Solution, size: usize, algorithm: Algorithm) -> String {
     let path = &solution.path;
     if path.is_empty() {
         return String::from("No solution found.");
@@ -51,10 +52,13 @@ pub fn format_solution(solution: &Solution, size: usize) -> String {
     } else {
         out += &format!("\nSolved in {} moves.\n", moves);
     }
-    out += &format!(
-        "States selected from the open set (time complexity): {}\n",
-        solution.selected
-    );
+    // IDA* has no open set: it counts every board it explores, restarts
+    // included.
+    let selected = match algorithm {
+        Algorithm::AStar => "States selected from the open set",
+        Algorithm::Ida => "States explored, counting repeats",
+    };
+    out += &format!("{} (time complexity): {}\n", selected, solution.selected);
     out += &format!(
         "Max states in memory at once (size complexity): {}",
         solution.max_in_memory
@@ -116,7 +120,7 @@ Move 1: tile 4 slides right
 Solved in 1 move.
 States selected from the open set (time complexity): 2
 Max states in memory at once (size complexity): 4";
-        assert_eq!(format_solution(&solution, 3), expected);
+        assert_eq!(format_solution(&solution, 3, Algorithm::AStar), expected);
     }
 
     #[test]
@@ -126,6 +130,8 @@ Max states in memory at once (size complexity): 4";
             selected: 1,
             max_in_memory: 1,
         };
-        assert!(format_solution(&solution, 3).contains("Already solved: 0 moves."));
+        assert!(
+            format_solution(&solution, 3, Algorithm::AStar).contains("Already solved: 0 moves.")
+        );
     }
 }

@@ -2,6 +2,7 @@ mod cli;
 mod generator;
 mod goal;
 mod heuristics;
+mod ida;
 mod neighbours;
 mod output;
 mod parser;
@@ -9,7 +10,7 @@ mod puzzle;
 mod solvability;
 mod solver;
 
-use crate::cli::{Command, Heuristic, Input};
+use crate::cli::{Algorithm, Command, Input};
 use crate::puzzle::Puzzle;
 use std::env;
 use std::process;
@@ -57,11 +58,12 @@ fn main() {
         process::exit(1);
     }
 
-    let heuristic = match options.heuristic {
-        Heuristic::Manhattan => heuristics::manhattan,
-        Heuristic::Misplaced => heuristics::misplaced,
-        Heuristic::LinearConflict => heuristics::linear_conflict,
+    let solution = match options.algorithm {
+        Algorithm::AStar => solver::solve(&puzzle, &goal, options.heuristic.function()),
+        Algorithm::Ida => ida::solve(&puzzle, &goal, options.heuristic),
     };
-    let solution = solver::solve(&puzzle, &goal, heuristic);
-    println!("{}", output::format_solution(&solution, puzzle.size));
+    println!(
+        "{}",
+        output::format_solution(&solution, puzzle.size, options.algorithm)
+    );
 }
